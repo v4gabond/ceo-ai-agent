@@ -1,0 +1,16 @@
+# Secrets: never commit
+.env
+secrets/*
+!secrets/.gitkeep
+
+# Build output and dependencies
+frontend/node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Python packaging output
+build/
+*.egg-info/

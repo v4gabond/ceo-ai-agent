@@ -1,0 +1,172 @@
+name: ceo-ai-agent
+
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro,z
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      CEO_AGENT_DOMAIN: ${CEO_AGENT_DOMAIN}
+    networks:
+      - edge_net
+    depends_on:
+      - oauth2-proxy
+      - frontend
+      - orchestrator
+
+  # Google sign-in for everything behind Caddy. Caddy asks it to verify each request's session
+  # cookie and passes the verified email to the orchestrator in X-Auth-Request-Email.
+  oauth2-proxy:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.7.1
+    restart: unless-stopped
+    read_only: true
+    environment:
+      OAUTH2_PROXY_PROVIDER: google
+      OAUTH2_PROXY_CLIENT_ID: ${OAUTH2_PROXY_CLIENT_ID}
+      OAUTH2_PROXY_CLIENT_SECRET: ${OAUTH2_PROXY_CLIENT_SECRET}
+      OAUTH2_PROXY_COOKIE_SECRET: ${OAUTH2_PROXY_COOKIE_SECRET}
+      OAUTH2_PROXY_EMAIL_DOMAINS: ${OAUTH2_PROXY_EMAIL_DOMAINS}
+      OAUTH2_PROXY_REDIRECT_URL: https://${CEO_AGENT_DOMAIN}/oauth2/callback
+      OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180
+      OAUTH2_PROXY_REVERSE_PROXY: "true"
+      OAUTH2_PROXY_SET_XAUTHREQUEST: "true"
+      OAUTH2_PROXY_UPSTREAMS: static://202
+      OAUTH2_PROXY_COOKIE_SECURE: "true"
+      OAUTH2_PROXY_COOKIE_SAMESITE: lax
+      OAUTH2_PROXY_SKIP_PROVIDER_BUTTON: "true"
+    networks:
+      - edge_net   # needs outbound HTTPS to Google to complete sign-in
+    security_opt:
+      - no-new-privileges:true
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - edge_net
+
+  # Each service gets only the settings it needs (no shared env_file), so a compromised worker
+  # cannot read the LLM key or the app database password.
+  orchestrator:
+    build:
+      context: ./orchestrator
+    restart: unless-stopped
+    environment:
+      POSTGRES_DSN: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      ANALYTICS_WORKER_URL: http://analytics-worker:8001
+      COMMS_WORKER_URL: http://comms-worker:8002
+      ALLOWED_CEO_EMAIL: ${ALLOWED_CEO_EMAIL}
+      PROXY_IDENTITY_HEADER: X-Auth-Request-Email
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      ORCHESTRATOR_LLM_MODEL: ${ORCHESTRATOR_LLM_MODEL:-gpt-4o-mini}
+      BRIEF_LLM_MODEL: ${BRIEF_LLM_MODEL:-gpt-4o-mini}
+      DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-Asia/Dubai}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      analytics-worker:
+        condition: service_healthy
+      comms-worker:
+        condition: service_healthy
+    networks:
+      - edge_net
+      - internal_net
+    security_opt:
+      - no-new-privileges:true
+
+  analytics-worker:
+    build:
+      context: ./workers/analytics_forecast
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=512M,noexec,nosuid
+    environment:
+      # Dedicated READ-ONLY reporting replica / warehouse user (see db/reporting/)
+      REPORTING_DB_DSN: ${REPORTING_DB_DSN}
+      QUERY_TIMEOUT_SECONDS: "15"
+      MAX_ROWS: "5000"
+    mem_limit: 2g
+    cpus: "2.0"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - internal_net
+      - data_net
+    security_opt:
+      - no-new-privileges:true
+
+  comms-worker:
+    build:
+      context: ./workers/comms_ops
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=128M,noexec,nosuid
+    volumes:
+      - ./secrets/workspace_oauth.json:/run/secrets/workspace_oauth.json:ro,z
+    environment:
+      OAUTH_CREDENTIALS_PATH: /run/secrets/workspace_oauth.json
+      DRAFT_ONLY_MODE: "true"
+      DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-Asia/Dubai}
+    mem_limit: 512m
+    cpus: "0.5"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - internal_net
+      - comms_egress_net   # Outbound HTTPS to Gmail / Google Calendar APIs only
+    security_opt:
+      - no-new-privileges:true
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro,z
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal_net
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  edge_net:
+    driver: bridge
+  internal_net:
+    driver: bridge
+    internal: true    # Blocks direct outbound internet from internal services
+  data_net:
+    driver: bridge    # Connects only analytics-worker to your reporting DB host/VPN
+  comms_egress_net:
+    driver: bridge    # Gives only comms-worker outbound internet access for Google APIs
+
+volumes:
+  pg_data:
+  caddy_data:
+  caddy_config:

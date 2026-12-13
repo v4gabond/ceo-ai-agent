@@ -1,0 +1,27 @@
+
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ceo-agent-orchestrator"
+version = "1.0.0"
+description = "LangGraph + FastAPI orchestrator for CEO AI Agent"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.9.0",
+    "httpx>=0.27.2",
+    "langgraph>=0.2.45",
+    "langgraph-checkpoint-postgres>=2.0.0",
+    "SQLAlchemy>=2.0.35",
+    "psycopg[binary]>=3.2.3",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8.3"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]

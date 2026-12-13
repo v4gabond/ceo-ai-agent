@@ -1,0 +1,66 @@
+{$CEO_AGENT_DOMAIN:ceo-agent.internal.yourdomain.com} {
+	encode gzip
+
+	# Security headers on responses
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# oauth2-proxy's own pages: sign-in, Google callback, sign-out
+	handle /oauth2/* {
+		reverse_proxy oauth2-proxy:4180 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# API: every request must carry a valid SSO session. `route` keeps the order as written.
+	handle /api/* {
+		route {
+			# 1. Delete identity headers the caller may have sent. X-Auth-Request-Email is the
+			#    only one the orchestrator trusts; the others are removed in case it is reconfigured.
+			request_header -X-Auth-Request-Email
+			request_header -X-Auth-Request-User
+			request_header -X-Auth-Request-Preferred-Username
+			request_header -Cf-Access-Authenticated-User-Email
+			request_header -Tailscale-User-Login
+			request_header -X-Forwarded-User
+
+			# 2. Ask oauth2-proxy whether the session cookie is valid. On success it returns the
+			#    verified email, which is copied onto the request. On failure the 401 goes back
+			#    to the browser, and the UI sends the user to sign in.
+			forward_auth oauth2-proxy:4180 {
+				uri /oauth2/auth
+				header_up X-Real-IP {remote_host}
+				copy_headers X-Auth-Request-Email
+			}
+
+			# 3. Only now forward to the orchestrator
+			reverse_proxy orchestrator:8000 {
+				header_up -X-Forwarded-For
+				header_up Host {host}
+				header_up X-Real-IP {remote_host}
+			}
+		}
+	}
+
+	# CEO Console UI: browsers without a session are redirected to sign in
+	handle {
+		route {
+			forward_auth oauth2-proxy:4180 {
+				uri /oauth2/auth
+				header_up X-Real-IP {remote_host}
+				@unauthenticated status 401
+				handle_response @unauthenticated {
+					redir * /oauth2/sign_in?rd={uri}
+				}
+			}
+
+			reverse_proxy frontend:3000 {
+				header_up Host {host}
+			}
+		}
+	}
+}

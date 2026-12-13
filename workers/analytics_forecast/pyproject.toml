@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ceo-analytics-forecast-worker"
+version = "1.0.0"
+description = "Read-only SQLGlot analytics and backtested forecasting worker"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.9.0",
+    "SQLAlchemy>=2.0.35",
+    "psycopg[binary]>=3.2.3",
+    "sqlglot>=25.24.0",
+    "numpy>=1.26.4,<2.1.0",
+    "pandas>=2.2.3",
+    "scipy>=1.14.1",
+    "scikit-learn>=1.5.2",
+    "lightgbm>=4.5.0",
+    "statsforecast>=1.7.8",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8.3"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]

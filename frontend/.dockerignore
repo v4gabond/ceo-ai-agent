@@ -1,0 +1,3 @@
+# Host node_modules contain host-built native binaries (glibc); the image installs its own (musl)
+node_modules
+dist
