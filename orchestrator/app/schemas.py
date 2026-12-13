@@ -17,7 +17,7 @@ class WorkflowRunRequest(BaseModel):
         description="Optional explicit workflow: morning_brief | analytics_query | forecast | strategy_synthesis | email_draft",
     )
     prompt: str = Field(default="", max_length=8000, description="Natural-language executive request")
-    tz_name: str | None = Field(default=None, description="Optional IANA timezone override, e.g. Asia/Dubai")
+    tz_name: str | None = Field(default=None, description="Optional IANA timezone override, e.g. Europe/London")
     target_date: str | None = Field(default=None, description="Optional YYYY-MM-DD date override")
     sql: str | None = Field(default=None, max_length=20_000, description="Optional read-only SQL SELECT statement")
     sql_params: dict[str, Any] = Field(default_factory=dict)
@@ -27,7 +27,7 @@ class WorkflowRunRequest(BaseModel):
 
 class MorningBriefRequest(BaseModel):
     target_date: str | None = Field(default=None, description="Optional YYYY-MM-DD date")
-    tz_name: str | None = Field(default=None, description="Optional IANA timezone, e.g. Asia/Dubai")
+    tz_name: str | None = Field(default=None, description="Optional IANA timezone, e.g. Europe/London")
     gmail_query: str = Field(default="is:unread OR newer_than:1d", max_length=500)
     max_threads: int = Field(default=8, ge=1, le=30)
     include_thread_bodies: int = Field(default=4, ge=0, le=15)

@@ -216,7 +216,7 @@ async def lifespan(app: FastAPI):
     libpq_dsn = _to_libpq_dsn(postgres_dsn)
     analytics_url = os.environ.get("ANALYTICS_WORKER_URL", "http://analytics-worker:8001").rstrip("/")
     comms_url = os.environ.get("COMMS_WORKER_URL", "http://comms-worker:8002").rstrip("/")
-    default_tz = os.environ.get("DEFAULT_TIMEZONE", "Asia/Dubai").strip() or "Asia/Dubai"
+    default_tz = os.environ.get("DEFAULT_TIMEZONE", "UTC").strip() or "UTC"
 
     policy = policy_from_env()  # refuses to start with an empty CEO allowlist
     repo = CEORepository(AuditRepoConfig(postgres_dsn=postgres_dsn))

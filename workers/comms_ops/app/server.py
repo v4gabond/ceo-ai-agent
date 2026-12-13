@@ -30,7 +30,7 @@ def _build_clients_from_env() -> tuple[EmailDraftOnlyClient, GoogleCalendarReadO
 
     creds_path = os.environ.get("OAUTH_CREDENTIALS_PATH", "/run/secrets/workspace_oauth.json").strip()
     token_path = os.environ.get("OAUTH_TOKEN_PATH", "").strip() or None
-    default_tz = os.environ.get("DEFAULT_TIMEZONE", "Asia/Dubai").strip() or "Asia/Dubai"
+    default_tz = os.environ.get("DEFAULT_TIMEZONE", "UTC").strip() or "UTC"
 
     # One token covers Gmail (read + compose drafts) and Calendar (read-only)
     creds = load_credentials(creds_path, token_path, ALL_SCOPES)
@@ -117,7 +117,7 @@ def create_gmail_draft(payload: CreateDraftRequest) -> dict[str, Any]:
 
 @app.get("/calendar/today")
 def calendar_today(
-    tz: str | None = Query(default=None, description="IANA timezone, e.g. Asia/Dubai"),
+    tz: str | None = Query(default=None, description="IANA timezone, e.g. Europe/London"),
     target_date: str | None = Query(default=None, description="YYYY-MM-DD; defaults to today in tz"),
     calendar_id: str = Query(default="primary"),
 ) -> dict[str, Any]:

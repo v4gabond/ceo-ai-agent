@@ -80,7 +80,7 @@ class DailyMorningBriefBuilder:
         self,
         analytics_worker_url: str,
         comms_worker_url: str,
-        default_timezone: str = "Asia/Dubai",
+        default_timezone: str = "UTC",
         request_timeout_sec: float = 20.0,
         llm_model: str | None = None,
     ) -> None:
@@ -292,13 +292,13 @@ class DailyMorningBriefBuilder:
         include_thread_bodies: int = 4,
         kpi_queries: dict[str, str] | None = None,
     ) -> MorningBriefResult:
-        effective_tz = (tz_name or self.default_timezone).strip() or "Asia/Dubai"
+        effective_tz = (tz_name or self.default_timezone).strip() or "UTC"
         try:
             tz = ZoneInfo(effective_tz)
             effective_date = target_date.strip() if target_date else datetime.now(tz).date().isoformat()
         except Exception:
-            effective_tz = "Asia/Dubai"
-            effective_date = target_date.strip() if target_date else datetime.now(ZoneInfo("Asia/Dubai")).date().isoformat()
+            effective_tz = "UTC"
+            effective_date = target_date.strip() if target_date else datetime.now(ZoneInfo("UTC")).date().isoformat()
 
         queries = kpi_queries or DEFAULT_KPI_QUERIES
         errors: list[str] = []

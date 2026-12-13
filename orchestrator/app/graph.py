@@ -109,7 +109,7 @@ def build_ceo_agent_graph(
         comms_worker_url or os.environ.get("COMMS_WORKER_URL", "http://comms-worker:8002")
     ).rstrip("/")
     policy = policy_config or policy_from_env()
-    tz_default = os.environ.get("DEFAULT_TIMEZONE", "Asia/Dubai").strip() or "Asia/Dubai"
+    tz_default = os.environ.get("DEFAULT_TIMEZONE", "UTC").strip() or "UTC"
 
     brief_builder = DailyMorningBriefBuilder(
         analytics_worker_url=analytics_url,

@@ -70,7 +70,7 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       ORCHESTRATOR_LLM_MODEL: ${ORCHESTRATOR_LLM_MODEL:-gpt-4o-mini}
       BRIEF_LLM_MODEL: ${BRIEF_LLM_MODEL:-gpt-4o-mini}
-      DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-Asia/Dubai}
+      DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-UTC}
     depends_on:
       postgres:
         condition: service_healthy
@@ -121,7 +121,7 @@ services:
     environment:
       OAUTH_CREDENTIALS_PATH: /run/secrets/workspace_oauth.json
       DRAFT_ONLY_MODE: "true"
-      DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-Asia/Dubai}
+      DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-UTC}
     mem_limit: 512m
     cpus: "0.5"
     healthcheck:

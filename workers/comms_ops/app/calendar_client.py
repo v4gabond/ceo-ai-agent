@@ -106,7 +106,7 @@ class GoogleCalendarReadOnlyClient:
     def __init__(
         self,
         credentials: Credentials,
-        default_timezone: str = "Asia/Dubai",
+        default_timezone: str = "UTC",
     ) -> None:
         self.default_timezone = default_timezone
         self._service = build("calendar", "v3", credentials=credentials, cache_discovery=False)
@@ -118,7 +118,7 @@ class GoogleCalendarReadOnlyClient:
         target_date_str: str | None = None,
     ) -> TodayScheduleSummary:
         """Return ordered schedule events for today (or a specified YYYY-MM-DD date)."""
-        effective_tz_name = (tz_name or self.default_timezone).strip() or "Asia/Dubai"
+        effective_tz_name = (tz_name or self.default_timezone).strip() or "UTC"
         try:
             tz = ZoneInfo(effective_tz_name)
         except Exception as exc:

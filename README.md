@@ -79,7 +79,7 @@ Fill in every value in `.env`:
 | `OAUTH2_PROXY_CLIENT_ID`, `OAUTH2_PROXY_CLIENT_SECRET` | Google sign-in client (step 2) |
 | `OAUTH2_PROXY_COOKIE_SECRET` | 32 random bytes, see below |
 | `OAUTH2_PROXY_EMAIL_DOMAINS` | Google Workspace domain allowed to sign in |
-| `DEFAULT_TIMEZONE` | Optional, defaults to `Asia/Dubai` |
+| `DEFAULT_TIMEZONE` | Optional, defaults to `UTC` |
 
 Generate the cookie secret:
 

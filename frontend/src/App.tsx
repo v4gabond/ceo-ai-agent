@@ -188,9 +188,7 @@ export default function App() {
       const res = await apiFetch("/api/briefs/morning", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          tz_name: "Asia/Dubai",
-        }),
+        body: JSON.stringify({}),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));

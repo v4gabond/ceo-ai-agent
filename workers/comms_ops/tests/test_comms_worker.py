@@ -85,8 +85,8 @@ class FakeCalendar:
                     "id": "e1",
                     "summary": "Board prep",
                     "status": "confirmed",
-                    "start": {"dateTime": "2026-01-05T09:00:00+04:00"},
-                    "end": {"dateTime": "2026-01-05T10:00:00+04:00"},
+                    "start": {"dateTime": "2026-01-05T09:00:00+00:00"},
+                    "end": {"dateTime": "2026-01-05T10:00:00+00:00"},
                     "attendees": [{"email": "a@x.com"}, {"email": "b@x.com"}],
                 },
                 {"id": "e2", "status": "cancelled", "start": {"date": "2026-01-05"}},
@@ -103,7 +103,7 @@ def _email_client(fake: FakeGmail) -> EmailDraftOnlyClient:
 
 def _calendar_client(fake: FakeCalendar) -> GoogleCalendarReadOnlyClient:
     client = GoogleCalendarReadOnlyClient.__new__(GoogleCalendarReadOnlyClient)
-    client.default_timezone = "Asia/Dubai"
+    client.default_timezone = "UTC"
     client._service = fake
     return client
 
@@ -127,13 +127,13 @@ def api(monkeypatch: pytest.MonkeyPatch):
 
 def test_calendar_today_route(api):
     client, _gmail, calendar = api
-    resp = client.get("/calendar/today", params={"tz": "Asia/Dubai", "target_date": "2026-01-05"})
+    resp = client.get("/calendar/today", params={"tz": "UTC", "target_date": "2026-01-05"})
     assert resp.status_code == 200
     body = resp.json()
     assert body["target_date"] == "2026-01-05"
     assert body["event_count"] == 1  # cancelled event dropped
     assert body["events"][0]["attendees_count"] == 2
-    assert calendar.kwargs["timeMin"].startswith("2026-01-05T00:00:00+04:00")
+    assert calendar.kwargs["timeMin"].startswith("2026-01-05T00:00:00+00:00")
 
 
 def test_calendar_today_rejects_bad_date(api):
